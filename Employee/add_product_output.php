@@ -16,7 +16,7 @@ if (!isset($data['id']) || empty(trim($data['id']))) {
     exit();
 }
 
-if (!isset($data['product_name']) || empty(trim($data['product_name']))) {
+if (!isset($data['name_product']) || empty(trim($data['name_product']))) {
     echo json_encode(["status" => "error", "message" => "Product name is required"]);
     exit();
 }
@@ -26,8 +26,8 @@ if (!isset($data['quantity']) || !is_numeric($data['quantity'])) {
     exit();
 }
 
-if (!isset($data['start_time']) || empty(trim($data['start_time']))) {
-    echo json_encode(["status" => "error", "message" => "Start time is required"]);
+if (!isset($data['produced_time']) || empty(trim($data['produced_time']))) {
+    echo json_encode(["status" => "error", "message" => "Produced time is required"]);
     exit();
 }
 
@@ -38,22 +38,22 @@ if (!isset($data['status']) || empty(trim($data['status']))) {
 
 // Assign values
 $id = trim($data['id']);
-$product_name = trim($data['product_name']);
+$name_product = trim($data['name_product']);
 $quantity = (int)$data['quantity'];
-$start_time = trim($data['start_time']);
+$produced_time = trim($data['produced_time']);
 $status = trim($data['status']);
 
 // Insert into DB
 $stmt = $conn->prepare("
-    INSERT INTO product_output (id, product_name, quantity, start_time, status)
-    VALUES (:id, :product_name, :quantity, :start_time, :status)
+    INSERT INTO product_output (id, name_product, quantity, produced_time, status)
+    VALUES (:id, :name_product, :quantity, :produced_time, :status)
 ");
 
 if ($stmt->execute([
     ':id' => $id,
-    ':product_name' => $product_name,
+    ':name_product' => $name_product,
     ':quantity' => $quantity,
-    ':start_time' => $start_time,
+    ':produced_time' => $produced_time,
     ':status' => $status
 ])) {
     echo json_encode(["status" => "success", "message" => "Product output added successfully"]);
