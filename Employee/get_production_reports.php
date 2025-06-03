@@ -18,7 +18,7 @@ try {
             $start_date = date('Y-m-d 00:00:00', strtotime('-1 day'));
             $end_date = date('Y-m-d 23:59:59', strtotime('-1 day'));
             break;
-        case 'Last 7 Days':
+        case 'Last 7 Days':                                     
             $start_date = date('Y-m-d 00:00:00', strtotime('-7 days'));
             break;
         case 'Last 30 Days':
