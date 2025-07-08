@@ -4,32 +4,47 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST');
 header('Access-Control-Allow-Headers: Content-Type');
 
-require_once __DIR__ . '/../connection/conn.php'; // Your PDO connection
+require_once __DIR__ . '/../connection/conn.php';
 
 $data = json_decode(file_get_contents("php://input"), true);
 
-// Check for required data
-if (!isset($data['fullname']) || empty(trim($data['fullname']))) {
-    echo json_encode(["status" => "error", "message" => "Full name is required"]);
+// Validate required fields
+if (
+    !isset($data['fullname']) || empty(trim($data['fullname'])) ||
+    !isset($data['username']) || empty(trim($data['username'])) ||
+    !isset($data['password']) || empty(trim($data['password']))
+) {
+    echo json_encode(["status" => "error", "message" => "Fullname, username, and password are required"]);
     exit();
 }
 
 $fullname = trim($data['fullname']);
-$position = isset($data['position']) ? trim($data['position']) : null;
 $phone = isset($data['phone']) ? trim($data['phone']) : null;
 $added_by = isset($data['added_by']) ? trim($data['added_by']) : null;
+$username = trim($data['username']);
+$password = password_hash(trim($data['password']), PASSWORD_BCRYPT); // Secure password 💪
 
-// Insert new employee
+// Check if username already exists
+$checkStmt = $conn->prepare("SELECT id FROM employees WHERE username = :username");
+$checkStmt->execute([':username' => $username]);
+
+if ($checkStmt->fetch()) {
+    echo json_encode(["status" => "error", "message" => "Username already exists"]);
+    exit();
+}
+
+// Insert into DB
 $stmt = $conn->prepare("
-    INSERT INTO employees (fullname, position, phone, added_by)
-    VALUES (:fullname, :position, :phone, :added_by)
+    INSERT INTO employees (fullname, phone, added_by, username, password)
+    VALUES (:fullname, :phone, :added_by, :username, :password)
 ");
 
 if ($stmt->execute([
     ':fullname' => $fullname,
-    ':position' => $position,
     ':phone' => $phone,
-    ':added_by' => $added_by
+    ':added_by' => $added_by,
+    ':username' => $username,
+    ':password' => $password
 ])) {
     echo json_encode(["status" => "success", "message" => "Employee added successfully"]);
 } else {
