@@ -1,51 +1,40 @@
 <?php
 header('Content-Type: application/json');
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: POST");
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: POST');
+header('Access-Control-Allow-Headers: Content-Type');
 
-require_once __DIR__ . '/../connection/conn.php'; // Your DB connection file
+require_once __DIR__ . '/../connection/conn.php';
 
-// Get JSON input
 $data = json_decode(file_get_contents("php://input"), true);
 
-$username = $data['username'] ?? '';
-$password = $data['password'] ?? '';
-
-// Validate input
-if (empty($username) || empty($password)) {
-    echo json_encode([
-        "status" => "error",
-        "message" => "Username and password are required"
-    ]);
+if (!isset($data['username']) || !isset($data['password'])) {
+    echo json_encode(["status" => "error", "message" => "Username and password are required"]);
     exit();
 }
 
-// Prepare SQL
-$sql = "SELECT * FROM users WHERE username = ?";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("s", $username);
-$stmt->execute();
-$result = $stmt->get_result();
+$username = trim($data['username']);
+$password = trim($data['password']);
 
-// Check user
-if ($result->num_rows === 1) {
-    $user = $result->fetch_assoc();
+// Find the admin by username
+$stmt = $conn->prepare("SELECT id, username, password FROM admins WHERE username = :username");
+$stmt->execute([':username' => $username]);
+$admin = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // Plain text password check (no hashing)
-    if ($password === $user['password']) {
-        echo json_encode([
-            "status" => "success",
-            "message" => "Login successful",
-            "user" => [
-                "id" => $user['id'],
-                "username" => $user['username'],
-                "fullname" => $user['fullname']
-            ]
-        ]);
-    } else {
-        echo json_encode(["status" => "error", "message" => "Wrong password"]);
-    }
+if ($admin && $admin['password'] === $password) {
+    // Login success
+    echo json_encode([
+        "status" => "success",
+        "message" => "Login successful",
+        "admin" => [
+            "id" => $admin['id'],
+            "username" => $admin['username']
+        ]
+    ]);
 } else {
-    echo json_encode(["status" => "error", "message" => "User not found"]);
+    // Login failed
+    echo json_encode([
+        "status" => "error",
+        "message" => "Invalid username or password"
+    ]);
 }
-?>
