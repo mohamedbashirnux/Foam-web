@@ -48,37 +48,37 @@ try {
         throw new Exception("added_by cannot be empty");
     }
 
-    // Handle image uploads - FIXED VERSION
+    // Get branch_id for this employee
+    $branchStmt = $conn->prepare("SELECT branch_id FROM employees WHERE username = :username");
+    $branchStmt->execute([':username' => $added_by]);
+    $branchRow = $branchStmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$branchRow) {
+        throw new Exception("Employee not found");
+    }
+    $branch_id = $branchRow['branch_id'];
+
+    // Handle image uploads
     function saveImage($file, $index) {
-        // Debug logging
         error_log("Checking file: $file");
-        
         if (!isset($_FILES[$file])) {
             error_log("File $file not found in _FILES");
             return null;
         }
-        
         if ($_FILES[$file]['error'] !== UPLOAD_ERR_OK) {
             error_log("Upload error for $file: " . $_FILES[$file]['error']);
             return null;
         }
-        
-        // Check if file was actually uploaded
         if (!is_uploaded_file($_FILES[$file]['tmp_name'])) {
             error_log("File $file was not uploaded properly");
             return null;
         }
-
-        // Validate file type
         $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
         $fileType = mime_content_type($_FILES[$file]['tmp_name']);
-        
         if (!in_array($fileType, $allowedTypes)) {
             error_log("Invalid file type for $file: $fileType");
             return null;
         }
-
-        // Create uploads directory with absolute path
         $uploadDir = __DIR__ . "/../uploads/";
         if (!is_dir($uploadDir)) {
             if (!mkdir($uploadDir, 0755, true)) {
@@ -86,17 +86,13 @@ try {
                 return null;
             }
         }
-
-        // Check if directory is writable
         if (!is_writable($uploadDir)) {
             error_log("Upload directory is not writable: $uploadDir");
             return null;
         }
-
         $ext = pathinfo($_FILES[$file]['name'], PATHINFO_EXTENSION);
         $fileName = "batch_" . time() . "_$index." . $ext;
         $uploadPath = $uploadDir . $fileName;
-
         if (move_uploaded_file($_FILES[$file]['tmp_name'], $uploadPath)) {
             error_log("Successfully uploaded: $fileName");
             return $fileName;
@@ -110,18 +106,17 @@ try {
     $image2 = saveImage('image2', 2);
     $image3 = saveImage('image3', 3);
 
-    // Debug: Log what images were saved
     error_log("Images saved - image1: $image1, image2: $image2, image3: $image3");
 
-    // Prepare and execute the insert statement
-    $stmt = $conn->prepare("INSERT INTO production_batch (product_id, quantity, image1, image2, image3, added_by) VALUES (?, ?, ?, ?, ?, ?)");
-    
+    // Prepare and execute the insert statement (now includes branch_id)
+    $stmt = $conn->prepare("INSERT INTO production_batch (product_id, quantity, image1, image2, image3, added_by, branch_id) VALUES (?, ?, ?, ?, ?, ?, ?)");
+
     if (!$stmt) {
         throw new Exception("Database prepare failed: " . $conn->error);
     }
 
-    $result = $stmt->execute([$product_id, $quantity, $image1, $image2, $image3, $added_by]);
-    
+    $result = $stmt->execute([$product_id, $quantity, $image1, $image2, $image3, $added_by, $branch_id]);
+
     if (!$result) {
         throw new Exception("Database insert failed: " . $stmt->error);
     }
@@ -136,6 +131,7 @@ try {
             "product_id" => $product_id,
             "quantity" => $quantity,
             "added_by" => $added_by,
+            "branch_id" => $branch_id,
             "images" => [
                 "image1" => $image1,
                 "image2" => $image2,
