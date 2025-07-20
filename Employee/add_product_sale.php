@@ -29,14 +29,24 @@ try {
     $payment_reference = $data['payment_reference'] ?? null;
     $notes = $data['notes'] ?? null;
 
-    // Insert sale
+    // Get branch_id for this employee
+    $branchStmt = $conn->prepare("SELECT branch_id FROM employees WHERE username = :username");
+    $branchStmt->execute([':username' => $given_by]);
+    $branchRow = $branchStmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$branchRow) {
+        throw new Exception("Employee not found");
+    }
+    $branch_id = $branchRow['branch_id'];
+
+    // Insert sale with branch_id
     $stmt = $conn->prepare("INSERT INTO product_sales 
-        (product_id, quantity, customer_name, given_by, payment_method, payment_reference, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?)");
+        (product_id, quantity, customer_name, given_by, payment_method, payment_reference, notes, branch_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 
     $stmt->execute([
         $product_id, $quantity, $customer_name, $given_by,
-        $payment_method, $payment_reference, $notes
+        $payment_method, $payment_reference, $notes, $branch_id
     ]);
 
     echo json_encode([
@@ -48,3 +58,4 @@ try {
     http_response_code(500);
     echo json_encode(["status" => "error", "message" => $e->getMessage()]);
 }
+?>
